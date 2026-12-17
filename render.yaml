@@ -9,5 +9,6 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false # Asked for in the dashboard, never committed
+      # Cloudflare, then two Render proxies. With fewer, rate limits would count proxies, not visitors.
       - key: TRUST_PROXY_HOPS
-        value: 1
+        value: 3

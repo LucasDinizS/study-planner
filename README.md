@@ -2,6 +2,8 @@
 
 Turns an exam date, a syllabus and your weekly availability into a day-by-day study schedule that **adapts**: miss a day and the work moves, forget a topic and it comes back sooner.
 
+**[Try it live](https://study-planner-pmzd.onrender.com)**, no account needed. The free host sleeps when idle, so the first load can take a minute.
+
 ![Plan page: a timeline of every day until the exam, with today's sessions below](docs/plan.png)
 
 On the home page, click any day to skip it and watch the schedule rearrange.
