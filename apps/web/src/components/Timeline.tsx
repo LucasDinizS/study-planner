@@ -8,7 +8,8 @@ import {
 } from '@study-planner/shared';
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { formatDate, formatMinutes, formatShortDate } from '../format.ts';
-import { subjectColors } from '../subjects.ts';
+import { subjectStyles } from '../subjects.ts';
+import { Shape } from './Shape.tsx';
 
 interface Props {
   label: string;
@@ -16,14 +17,12 @@ interface Props {
   examDate: IsoDate;
   topics: { id: string; subject: string; name: string }[];
   sessions: (ScheduledSession & { status?: SessionStatus })[];
-  /** Days drawn as pressed: the selected day, or the skipped ones in the demo. */
-  pressed?: ReadonlySet<IsoDate>;
-  pressedStyle?: 'selected' | 'skipped';
-  onPress?: (date: IsoDate) => void;
+  selected?: IsoDate;
+  onSelect?: (date: IsoDate) => void;
 }
 
 /** Every day until the exam as a column, with one colored segment per session. */
-export function Timeline({ label, today, examDate, topics, sessions, pressed, pressedStyle = 'selected', onPress }: Props) {
+export function Timeline({ label, today, examDate, topics, sessions, selected, onSelect }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const columns = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState<{ date: IsoDate; left: number; share: number } | null>(null);
@@ -34,7 +33,8 @@ export function Timeline({ label, today, examDate, topics, sessions, pressed, pr
   const days = Array.from({ length: Math.max(1, daysBetween(start, examDate)) }, (_, i) => addDays(start, i));
   const byDate = Map.groupBy(sessions, (session) => session.date);
   const topicById = new Map(topics.map((topic) => [topic.id, topic]));
-  const colors = subjectColors(topics);
+  const styles = subjectStyles(topics);
+  const styleOf = (topicId: string) => styles.get(topicById.get(topicId)?.subject ?? '');
   const total = (date: IsoDate) => (byDate.get(date) ?? []).reduce((sum, session) => sum + session.minutes, 0);
   const hours = Math.max(1, Math.ceil(Math.max(0, ...days.map(total)) / 60));
   const gridStep = hours > 4 ? Math.ceil(hours / 4) : 1;
@@ -71,7 +71,7 @@ export function Timeline({ label, today, examDate, topics, sessions, pressed, pr
   const activeSessions = active ? (byDate.get(active.date) ?? []) : [];
 
   return (
-    <figure className={`timeline ${pressedStyle}`} ref={root} onMouseLeave={() => setActive(null)}>
+    <figure className="timeline" ref={root} onMouseLeave={() => setActive(null)}>
       <div className="timeline-scroll" onScroll={() => setActive(null)}>
         <div
           className="timeline-plot"
@@ -91,8 +91,8 @@ export function Timeline({ label, today, examDate, topics, sessions, pressed, pr
               className={`column${date === today ? ' today' : ''}`}
               tabIndex={date === tabStop ? 0 : -1}
               aria-label={describe(date)}
-              aria-pressed={pressed?.has(date) ?? false}
-              onClick={() => onPress?.(date)}
+              aria-pressed={date === selected}
+              onClick={() => onSelect?.(date)}
               onMouseEnter={(event) => show(date, event.currentTarget)}
               onFocus={(event) => { setFocusDate(date); show(date, event.currentTarget); }}
               onBlur={() => setActive(null)}
@@ -105,7 +105,7 @@ export function Timeline({ label, today, examDate, topics, sessions, pressed, pr
                     className={`segment ${session.kind} ${session.status ?? ''}`}
                     style={{
                       '--minutes': session.minutes,
-                      '--color': colors.get(topicById.get(session.topicId)?.subject ?? ''),
+                      '--color': styleOf(session.topicId)?.color,
                     } as CSSProperties}
                   />
                 ))}
@@ -130,10 +130,10 @@ export function Timeline({ label, today, examDate, topics, sessions, pressed, pr
           style={{ left: active.left, transform: `translateX(${-active.share * 100}%)` }}
         >
           <strong>{formatDate(active.date)}</strong>
-          {activeSessions.length === 0 && <span>{pressedStyle === 'skipped' && pressed?.has(active.date) ? 'Skipped' : 'No study'}</span>}
+          {activeSessions.length === 0 && <span>No study</span>}
           {activeSessions.map((session, i) => (
             <span key={i} className="tooltip-row">
-              <i style={{ background: colors.get(topicById.get(session.topicId)?.subject ?? '') }} />
+              <Shape subject={styleOf(session.topicId)} review={session.kind === 'review'} />
               <b>{formatMinutes(session.minutes)}</b> {topicById.get(session.topicId)?.name}
               {session.kind === 'review' && ' review'}
               {session.status === 'missed' && ' missed'}
@@ -143,10 +143,10 @@ export function Timeline({ label, today, examDate, topics, sessions, pressed, pr
       )}
 
       <figcaption className="legend">
-        {[...colors].map(([subject, color]) => (
-          <span key={subject}><i style={{ '--color': color } as CSSProperties} />{subject || 'Untitled'}</span>
+        {[...styles].map(([subject, style]) => (
+          <span key={subject}><Shape subject={style} />{subject || 'Untitled'}</span>
         ))}
-        <span><i className="review" />Review</span>
+        <span><Shape review />Review</span>
         {sessions.some((session) => session.status === 'missed') && <span><i className="missed" />Missed</span>}
       </figcaption>
     </figure>

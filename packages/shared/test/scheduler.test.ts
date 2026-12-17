@@ -60,13 +60,6 @@ describe('buildSchedule', () => {
     expect(result.filter((s) => s.kind === 'study').map((s) => s.minutes)).toEqual([20, 1]);
   });
 
-  it('moves work off skipped days without losing any', () => {
-    const topics = [topic('a', { remainingMinutes: 300 })];
-    const result = schedule({ topics, daysOff: new Set([today, addDays(today, 2)]) });
-    expect(result.some((s) => s.date === today || s.date === addDays(today, 2))).toBe(false);
-    expect(result.filter((s) => s.kind === 'study').reduce((sum, s) => sum + s.minutes, 0)).toBe(300);
-  });
-
   it('spaces reviews 1, 3, 7 and 14 days apart', () => {
     const result = schedule({ topics: [topic('a', { remainingMinutes: 50 })] });
     expect(result.filter((s) => s.kind === 'review').map((s) => s.date)).toEqual(

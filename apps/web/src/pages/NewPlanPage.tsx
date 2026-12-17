@@ -9,14 +9,15 @@ import {
   type TopicInput,
 } from '@study-planner/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Timeline } from '../components/Timeline.tsx';
+import { Shape } from '../components/Shape.tsx';
 import { WeekSliders } from '../components/WeekSliders.tsx';
 import { EXAMPLE_AVAILABILITY, EXAMPLE_DAYS, EXAMPLE_TOPICS } from '../example.ts';
 import { formatMinutes } from '../format.ts';
 import { createPlan } from '../session.ts';
-import { subjectColors } from '../subjects.ts';
+import { subjectStyles } from '../subjects.ts';
 
 type TopicRow = TopicInput & { id: string };
 
@@ -39,7 +40,7 @@ export function NewPlanPage() {
   const [examDate, setExamDate] = useState(addDays(today, 30));
   const [availability, setAvailability] = useState([0, 60, 60, 60, 60, 60, 120]);
   const [topics, setTopics] = useState<TopicRow[]>([newRow()]);
-  const colors = subjectColors(topics);
+  const styles = subjectStyles(topics);
 
   const create = useMutation({
     mutationFn: (input: CreatePlanInput) => createPlan(queryClient, input),
@@ -110,7 +111,8 @@ export function NewPlanPage() {
         <h2>Topics</h2>
         <div className="topic-rows">
           {topics.map((topic) => (
-            <div className="topic-row" key={topic.id} style={{ '--color': colors.get(topic.subject) } as CSSProperties}>
+            <div className="topic-row" key={topic.id}>
+              <Shape subject={topic.subject ? styles.get(topic.subject) : undefined} />
               <label>
                 <span>Subject</span>
                 <input required maxLength={120} value={topic.subject} onChange={(e) => updateTopic(topic.id, { subject: e.target.value })} />

@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../api.ts';
 import { Timeline } from '../components/Timeline.tsx';
+import { Leaf } from '../components/Leaf.tsx';
+import { Shape } from '../components/Shape.tsx';
 import { WeekSliders } from '../components/WeekSliders.tsx';
 import { formatDate, formatMinutes } from '../format.ts';
-import { subjectColors } from '../subjects.ts';
+import { subjectStyles } from '../subjects.ts';
 
 const RECALL = ['Forgot', 'Hard', 'Good', 'Easy'];
 
@@ -32,7 +34,8 @@ function Plan({ plan }: { plan: PlanView }) {
   return (
     <div className="plan">
       <header className="plan-head">
-        <h1><mark>{daysLeft} {daysLeft === 1 ? 'day' : 'days'}</mark> until {plan.name}</h1>
+        <Leaf date={plan.today} />
+        <h1>{daysLeft} {daysLeft === 1 ? 'day' : 'days'} until {plan.name}</h1>
         <div className="plan-stats">
           <p><strong>{formatMinutes(plan.doneMinutes)}</strong> of {formatMinutes(plan.totalMinutes)} studied</p>
           <progress aria-label="Overall progress" value={plan.doneMinutes} max={plan.totalMinutes} />
@@ -49,8 +52,8 @@ function Plan({ plan }: { plan: PlanView }) {
         examDate={plan.examDate}
         topics={plan.topics}
         sessions={plan.sessions}
-        pressed={new Set([selected])}
-        onPress={setPicked}
+        selected={selected}
+        onSelect={setPicked}
       />
       {shortfall > 0 && daysLeft > 0 && (
         <p role="status" className="notice">
@@ -82,7 +85,7 @@ function DaySessions({ plan, date, onChange }: { plan: PlanView; date: IsoDate; 
     onError: () => queryClient.invalidateQueries({ queryKey: ['plan', plan.id] }),
   });
 
-  const colors = subjectColors(plan.topics);
+  const styles = subjectStyles(plan.topics);
   const topicById = new Map(plan.topics.map((topic) => [topic.id, topic]));
   const order = { done: 0, missed: 0, planned: 1 };
   const sessions = plan.sessions
@@ -109,9 +112,9 @@ function DaySessions({ plan, date, onChange }: { plan: PlanView; date: IsoDate; 
           return (
             <li
               key={session.id}
-              className={`${session.kind} ${session.status}`}
-              style={{ '--color': colors.get(topic.subject) } as CSSProperties}
+              className={session.status}
             >
+              <Shape subject={styles.get(topic.subject)} review={session.kind === 'review'} />
               <div className="session-info">
                 <strong>{topic.name}</strong>
                 <span className="muted">
@@ -175,14 +178,14 @@ function WeeklyTime({ plan }: { plan: PlanView }) {
 }
 
 function Topics({ plan }: { plan: PlanView }) {
-  const colors = subjectColors(plan.topics);
+  const styles = subjectStyles(plan.topics);
   return (
     <section>
       <h2>Topics</h2>
       <div className="subjects">
         {[...Map.groupBy(plan.topics, (topic) => topic.subject)].map(([subject, topics]) => (
-          <div key={subject} style={{ '--color': colors.get(subject) } as CSSProperties}>
-            <h3>{subject}</h3>
+          <div key={subject} style={{ '--color': styles.get(subject)?.color } as CSSProperties}>
+            <h3><Shape subject={styles.get(subject)} />{subject}</h3>
             <ul>
               {topics.map((topic) => (
                 <li key={topic.id}>

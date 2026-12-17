@@ -17,7 +17,7 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
-      <Link to="/" className="wordmark"><span>Study</span> planner</Link>
+      <Link to="/" className="wordmark">Folhinha</Link>
       {user !== undefined && (
         <nav aria-label="Account">
           {user?.email ? (

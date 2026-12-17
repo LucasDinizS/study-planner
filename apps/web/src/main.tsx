@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage.tsx';
 import { NewPlanPage } from './pages/NewPlanPage.tsx';
 import { PlanPage } from './pages/PlanPage.tsx';
 import '@fontsource-variable/instrument-sans/wdth.css';
+import '@fontsource/alfa-slab-one';
 import './styles.css';
 
 const queryClient = new QueryClient({

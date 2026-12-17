@@ -24,7 +24,7 @@ export function AccountPage({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <div className="account">
-      <h1>{isNew ? <>Keep your <mark>plans</mark></> : <>Welcome <mark>back</mark></>}</h1>
+      <h1>{isNew ? 'Keep your plans' : 'Welcome back'}</h1>
       <form onSubmit={(event: FormEvent) => { event.preventDefault(); submit.mutate(); }}>
         {user && (
           <p>

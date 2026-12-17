@@ -1,12 +1,20 @@
-# Study planner
+# Folhinha
 
 Turns an exam date, a syllabus and your weekly availability into a day-by-day study schedule that **adapts**: miss a day and the work moves, forget a topic and it comes back sooner.
 
 **[Try it live](https://study-planner-pmzd.onrender.com)**, no account needed. The free host sleeps when idle, so the first load can take a minute.
 
+![Home page: a tear-off calendar page next to a wall of days, with a printed shape for each study session](docs/home.png)
+
+On the home page, tear off today's page as "studied" or "skipped" and watch the remaining days rearrange.
+
 ![Plan page: a timeline of every day until the exam, with today's sessions below](docs/plan.png)
 
-On the home page, click any day to skip it and watch the schedule rearrange.
+## Design
+
+The interface is based on the *folhinha*, the tear-off wall calendar found in Brazilian kitchens: white pages on colored card, heavy black numerals, Sundays in red. Each subject has its own printed shape as well as a color. Solid shapes are new material, outlines are reviews, and size shows time.
+
+When a day is skipped, every shape travels to its new date using the browser's View Transitions, without an animation library.
 
 ## Run it
 
@@ -51,7 +59,7 @@ The [Dockerfile](Dockerfile) builds one image that serves both the API and the w
 - **Dates are `YYYY-MM-DD` strings** and "today" is computed in the plan's time zone, which avoids off-by-one-day bugs.
 - **Guests are real users without an email.** Signing up fills in the same row, so nothing has to be copied. Signing in to an existing account moves the guest's plans over.
 - **Server-side sessions, not JWTs.** Signing out really ends the session. The cookie is `HttpOnly` and the database stores only a hash of the token. Passwords use scrypt.
-- **Color is never the only cue.** Subject colors were checked for color vision deficiency, reviews are striped, every day is keyboard reachable, and the schedule is also available as a table.
+- **Color is never the only cue.** Subject colors were checked for color vision deficiency, each subject has its own shape, every day is keyboard reachable, and the schedule is also available as a table.
 - **Replans lock the plan row**, so two open tabs cannot corrupt a schedule.
 
 ## Roadmap

@@ -11,4 +11,4 @@ export const EXAMPLE_TOPICS: TopicInput[] = [
   { subject: 'Writing', name: 'Essay structure', difficulty: 2, estimatedMinutes: 180 },
 ];
 
-export const EXAMPLE_DAYS = 48;
+export const EXAMPLE_DAYS = 41;

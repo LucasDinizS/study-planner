@@ -1,19 +1,11 @@
-import {
-  addDays,
-  buildSchedule,
-  daysBetween,
-  todayIn,
-  type IsoDate,
-  type PlanSummary,
-  type ScheduledSession,
-} from '@study-planner/shared';
+import { addDays, daysBetween, todayIn, type PlanSummary } from '@study-planner/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api.ts';
-import { Timeline } from '../components/Timeline.tsx';
+import { CalendarDemo } from '../components/CalendarDemo.tsx';
 import { EXAMPLE_AVAILABILITY, EXAMPLE_DAYS, EXAMPLE_TOPICS } from '../example.ts';
-import { formatDate, formatMinutes, formatShortDate } from '../format.ts';
+import { formatDate, formatMinutes } from '../format.ts';
 import { createPlan, useUser } from '../session.ts';
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -24,11 +16,13 @@ export function HomePage() {
   if (user === undefined || (user && isPending)) return null;
 
   return (
-    <>
+    <div className="home">
       {error && <p role="alert" className="notice">{error.message}</p>}
       {plans && plans.length > 0 && <PlanList plans={plans} />}
       <Intro />
-    </>
+      <ReviewRhythm />
+      <Closing />
+    </div>
   );
 }
 
@@ -43,12 +37,15 @@ function PlanList({ plans }: { plans: PlanSummary[] }) {
       <ul>
         {plans.map((plan) => (
           <li key={plan.id}>
-            <Link to={`/plans/${plan.id}`}>
-              <span className="plan-days">{Math.max(0, daysBetween(today, plan.examDate))}</span>
-              <span className="plan-name">{plan.name}<small>days until {formatDate(plan.examDate)}</small></span>
+            <Link to={`/plans/${plan.id}`} className="leaf">
+              <span className="leaf-date">
+                <span>{plan.name}</span>
+                <strong>{Math.max(0, daysBetween(today, plan.examDate))}</strong>
+                <span>days until {formatDate(plan.examDate)}</span>
+              </span>
               <span className="plan-progress">
-                <small>{formatMinutes(plan.doneMinutes)} of {formatMinutes(plan.totalMinutes)} studied</small>
                 <progress aria-label={`${plan.name} progress`} value={plan.doneMinutes} max={plan.totalMinutes} />
+                <small>{formatMinutes(plan.doneMinutes)} of {formatMinutes(plan.totalMinutes)} studied</small>
               </span>
             </Link>
           </li>
@@ -58,88 +55,82 @@ function PlanList({ plans }: { plans: PlanSummary[] }) {
   );
 }
 
-const demoTopics = EXAMPLE_TOPICS.map((topic, index) => ({
-  ...topic,
-  id: String(index),
-  remainingMinutes: topic.estimatedMinutes,
-  review: null,
-}));
-
-const lastStudyDay = (sessions: ScheduledSession[]) => sessions.findLast((session) => session.kind === 'study')?.date;
-
-/** Runs the same scheduler as the API, in the browser, so every click replans instantly. */
-function Intro() {
+function ExampleButton() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const today = todayIn(timeZone);
-  const examDate = addDays(today, EXAMPLE_DAYS);
-  const [skipped, setSkipped] = useState<ReadonlySet<IsoDate>>(new Set());
-
-  const plan = (daysOff: ReadonlySet<IsoDate>) =>
-    buildSchedule({ today, examDate, availability: EXAMPLE_AVAILABILITY, topics: demoTopics, daysOff });
-  const original = useMemo(() => lastStudyDay(plan(new Set())), [today]);
-  const sessions = useMemo(() => plan(skipped), [today, skipped]);
-
-  const finish = lastStudyDay(sessions);
-  const scheduled = sessions.reduce((sum, s) => sum + (s.kind === 'study' ? s.minutes : 0), 0);
-  const lost = EXAMPLE_TOPICS.reduce((sum, topic) => sum + topic.estimatedMinutes, 0) - scheduled;
-
   const example = useMutation({
     mutationFn: () =>
-      createPlan(queryClient, { name: 'ENEM', examDate, timeZone, availability: EXAMPLE_AVAILABILITY, topics: EXAMPLE_TOPICS }),
+      createPlan(queryClient, {
+        name: 'ENEM',
+        examDate: addDays(todayIn(timeZone), EXAMPLE_DAYS),
+        timeZone,
+        availability: EXAMPLE_AVAILABILITY,
+        topics: EXAMPLE_TOPICS,
+      }),
     onSuccess: (created) => navigate(`/plans/${created.id}`),
   });
+  return (
+    <>
+      <button onClick={() => example.mutate()} disabled={example.isPending}>Open an example</button>
+      {example.error && <span role="alert" className="notice">{example.error.message}</span>}
+    </>
+  );
+}
 
-  const toggle = (date: IsoDate) => {
-    const next = new Set(skipped);
-    if (!next.delete(date)) next.add(date);
-    setSkipped(next);
-  };
-
+function Intro() {
   return (
     <section className="intro">
-      <h1>Miss a day.<br />Your plan <mark>catches up.</mark></h1>
+      <h1>The calendar that forgives a missed day</h1>
       <div className="intro-copy">
-        <p>
-          Add an exam date and your topics. You get a day-by-day schedule with spaced reviews, and it
-          rearranges itself whenever life gets in the way.
-        </p>
+        <p>Tell it when the exam is and what you need to learn. It plans every day until then, and replans when you don’t follow it.</p>
         <div className="actions">
-          <Link className="button primary" to="/new">Create a plan</Link>
-          <button onClick={() => example.mutate()} disabled={example.isPending}>Open an example</button>
+          <Link className="button primary" to="/new">Plan my exam</Link>
+          <ExampleButton />
         </div>
-        {example.error && <p role="alert" className="notice">{example.error.message}</p>}
       </div>
+      <CalendarDemo />
+    </section>
+  );
+}
 
-      <div className="demo">
-        <div className="section-head">
-          <p aria-live="polite">
-            {skipped.size === 0 || !finish ? (
-              <><strong>Click any day to skip it.</strong> New topics finish on {finish && formatShortDate(finish)}.</>
-            ) : (
-              <>
-                <strong>{skipped.size} {skipped.size === 1 ? 'day' : 'days'} skipped.</strong>{' '}
-                {lost > 0
-                  ? `${formatMinutes(lost)} of study no longer fits before the exam.`
-                  : finish === original
-                    ? `New topics still finish on ${formatShortDate(finish)}.`
-                    : `New topics now finish on ${formatShortDate(finish)} instead of ${formatShortDate(original!)}.`}
-              </>
-            )}
-          </p>
-          {skipped.size > 0 && <button onClick={() => setSkipped(new Set())}>Reset</button>}
-        </div>
-        <Timeline
-          label="Example schedule. Press a day to skip it."
-          today={today}
-          examDate={examDate}
-          topics={demoTopics}
-          sessions={sessions}
-          pressed={skipped}
-          pressedStyle="skipped"
-          onPress={toggle}
-        />
-      </div>
+const REVIEWS = [
+  { day: 0, label: 'Study' },
+  { day: 1, label: '+1 day' },
+  { day: 4, label: '+3 days' },
+  { day: 11, label: '+7 days' },
+  { day: 25, label: '+14 days' },
+  { day: 55, label: '+30 days' },
+];
+
+function ReviewRhythm() {
+  return (
+    <section className="rhythm">
+      <h2>You forget on a curve, so it reviews on one</h2>
+      <p>
+        A finished topic comes back the next day, then after longer and longer gaps. Tell it you forgot, and the
+        topic starts again from tomorrow. Reviews never take more than half a day while there is something new to learn.
+      </p>
+      <ol>
+        {REVIEWS.map(({ day, label }) => (
+          <li key={day} style={{ '--at': Math.sqrt(day / 55) } as CSSProperties}>
+            <strong>{day === 0 ? 'Day 0' : day}</strong>
+            <span>{label}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Closing() {
+  return (
+    <section className="closing">
+      <h2>When is your exam?</h2>
+      <Link className="button primary" to="/new">Plan my exam</Link>
+      <p>No account needed to start. Create one later to keep your plans.</p>
+      <footer>
+        Designed and built by Lucas Diniz. <a href="https://github.com/LucasDinizS/study-planner">Read the code on GitHub</a>
+      </footer>
     </section>
   );
 }

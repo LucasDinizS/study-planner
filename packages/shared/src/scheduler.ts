@@ -21,8 +21,6 @@ export interface ScheduleInput {
   availability: number[];
   /** In syllabus order, which breaks ties. */
   topics: SchedulableTopic[];
-  /** Dates with no study at all, whatever the weekday allows. */
-  daysOff?: ReadonlySet<IsoDate>;
   minutesUsedToday?: number;
   /** Subject of the latest completed session, so the next one can differ. */
   lastSubject?: string | null;
@@ -65,7 +63,6 @@ export function buildSchedule(input: ScheduleInput): ScheduledSession[] {
   let lastSubject = input.lastSubject ?? null;
 
   for (let date = input.today; date < input.examDate; date = addDays(date, 1)) {
-    if (input.daysOff?.has(date)) continue;
     const isToday = date === input.today;
     let capacity = (input.availability[weekdayOf(date)] ?? 0) - (isToday ? (input.minutesUsedToday ?? 0) : 0);
 
