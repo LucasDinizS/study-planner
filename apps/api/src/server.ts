@@ -1,0 +1,18 @@
+import { fileURLToPath } from 'node:url';
+import { createApp } from './app.ts';
+import { connect } from './db/client.ts';
+
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
+} catch {
+  // No .env file: defaults and the real environment apply.
+}
+
+const port = Number(process.env.PORT ?? 3333);
+// Local only by default: the API has no authentication yet.
+const host = process.env.HOST ?? 'localhost';
+const db = await connect({
+  url: process.env.DATABASE_URL,
+  dataDir: fileURLToPath(new URL('../.data', import.meta.url)),
+});
+createApp(db).listen(port, host, () => console.log(`API listening on http://${host}:${port}`));
