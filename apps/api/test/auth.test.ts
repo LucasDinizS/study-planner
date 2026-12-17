@@ -37,7 +37,7 @@ const listIds = async (agent: Agent) => (await agent.get('/api/plans').expect(20
 beforeEach(async () => {
   clock = new Date('2027-01-04T12:00:00Z');
   db = await connect({});
-  app = createApp(db, () => clock);
+  app = createApp(db, { now: () => clock });
 });
 
 describe('authentication', () => {

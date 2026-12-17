@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import express, { type ErrorRequestHandler, type Response } from 'express';
+import helmet from 'helmet';
 import { z } from 'zod';
 import { completeSessionSchema, createPlanSchema, updatePlanSchema } from '@study-planner/shared';
 import { createAccountService } from './accounts.ts';
@@ -16,11 +18,17 @@ const parseId = (value: unknown) => {
 
 const userId = (res: Response) => currentUser(res)!.id;
 
-export function createApp(db: Db, now?: () => Date) {
+interface AppOptions {
+  now?: () => Date;
+  /** Folder with the built web app, served alongside the API in production. */
+  webRoot?: string;
+}
+
+export function createApp(db: Db, { now, webRoot }: AppOptions = {}) {
   const service = createPlanService(db, now);
   const accounts = createAccountService(db, now);
   const app = express();
-  app.disable('x-powered-by');
+  app.use(helmet());
   // Behind a proxy, set how many hops to trust so rate limits see the real client address.
   app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 0));
   app.use('/api', rejectCrossSite, express.json());
@@ -46,6 +54,13 @@ export function createApp(db: Db, now?: () => Date) {
     const input = completeSessionSchema.parse(req.body ?? {});
     res.json(await service.completeSession(userId(res), parseId(req.params.id), parseId(req.params.sessionId), input));
   });
+
+  if (webRoot) {
+    // Built assets have a content hash in their name, so they can be cached forever.
+    app.use('/assets', express.static(join(webRoot, 'assets'), { immutable: true, maxAge: '1y' }));
+    app.use(express.static(webRoot));
+    app.get(/^\/(?!api\/|assets\/)/, (_req, res) => res.sendFile(join(webRoot, 'index.html')));
+  }
 
   app.use((_req, _res) => {
     throw new HttpError(404, 'Not found');

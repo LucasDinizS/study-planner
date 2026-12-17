@@ -21,7 +21,7 @@ const input = {
 
 beforeEach(async () => {
   clock = new Date('2027-01-04T12:00:00Z');
-  app = createApp(await connect({}), () => clock);
+  app = createApp(await connect({}), { now: () => clock });
   agent = request.agent(app);
   await agent.post('/api/auth/guest').expect(200);
 });

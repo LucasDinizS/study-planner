@@ -19,6 +19,12 @@ pnpm typecheck
 
 To use a Postgres server, copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL`.
 
+## Deploy
+
+The [Dockerfile](Dockerfile) builds one image that serves both the API and the web app. It needs a Postgres `DATABASE_URL` and applies migrations on start.
+
+[render.yaml](render.yaml) deploys it to Render: create a Blueprint from this repository and paste the connection string when asked.
+
 ## Structure
 
 | Path | Contents |
