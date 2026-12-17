@@ -1,8 +1,8 @@
 import { addDays, daysBetween, type IsoDate, type PlanView, type SessionView } from '@study-planner/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
-import { api } from '../api.ts';
+import { Link, useNavigate, useParams } from 'react-router';
+import { api, ApiError } from '../api.ts';
 import { Timeline } from '../components/Timeline.tsx';
 import { WeekSliders } from '../components/WeekSliders.tsx';
 import { formatDate, formatMinutes } from '../format.ts';
@@ -14,6 +14,9 @@ export function PlanPage() {
   const id = useParams().id!;
   const { data: plan, error } = useQuery({ queryKey: ['plan', id], queryFn: () => api.getPlan(id) });
 
+  if (error instanceof ApiError && error.status === 401) {
+    return <p className="notice"><Link to="/login">Sign in</Link> to see this plan.</p>;
+  }
   if (error && !plan) return <p role="alert" className="notice">{error.message}</p>;
   if (!plan) return <p className="muted">Loading your plan…</p>;
   return <Plan key={plan.id} plan={plan} />;

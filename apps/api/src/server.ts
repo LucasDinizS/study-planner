@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { createAccountService } from './accounts.ts';
 import { createApp } from './app.ts';
 import { connect } from './db/client.ts';
 
@@ -9,10 +10,16 @@ try {
 }
 
 const port = Number(process.env.PORT ?? 3333);
-// Local only by default: the API has no authentication yet.
+// Local only by default. Set HOST=0.0.0.0 when deploying.
 const host = process.env.HOST ?? 'localhost';
 const db = await connect({
   url: process.env.DATABASE_URL,
   dataDir: fileURLToPath(new URL('../.data', import.meta.url)),
 });
+
+const accounts = createAccountService(db);
+const cleanUp = () => accounts.cleanUp().catch((error) => console.error('Cleanup failed', error));
+void cleanUp();
+setInterval(cleanUp, 86_400_000).unref();
+
 createApp(db).listen(port, host, () => console.log(`API listening on http://${host}:${port}`));

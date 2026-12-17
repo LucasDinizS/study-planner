@@ -25,6 +25,7 @@ To use a Postgres server, copy `apps/api/.env.example` to `apps/api/.env` and se
 |---|---|
 | `packages/shared` | Scheduler, spaced repetition, Zod schemas, types and date helpers: pure code used by both sides |
 | `apps/api/src/plans.ts` | Transactions and persistence around the domain |
+| `apps/api/src/accounts.ts`, `auth.ts` | Accounts and sessions, and their HTTP layer |
 | `apps/web` | React app |
 
 ## How scheduling works
@@ -40,6 +41,8 @@ To use a Postgres server, copy `apps/api/.env.example` to `apps/api/.env` and se
 - **One scheduler, two runtimes.** It has no I/O, so the API uses it to save plans and the browser uses the same code for the home page demo and the live preview.
 - **Progress is derived, not stored.** Review state comes from replaying completed sessions, so it cannot drift from the history.
 - **Dates are `YYYY-MM-DD` strings** and "today" is computed in the plan's time zone, which avoids off-by-one-day bugs.
+- **Guests are real users without an email.** Signing up fills in the same row, so nothing has to be copied. Signing in to an existing account moves the guest's plans over.
+- **Server-side sessions, not JWTs.** Signing out really ends the session. The cookie is `HttpOnly` and the database stores only a hash of the token. Passwords use scrypt.
 - **Color is never the only cue.** Subject colors were checked for color vision deficiency, reviews are striped, every day is keyboard reachable, and the schedule is also available as a table.
 - **Replans lock the plan row**, so two open tabs cannot corrupt a schedule.
 

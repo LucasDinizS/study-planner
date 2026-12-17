@@ -50,3 +50,14 @@ export type TopicInput = z.infer<typeof topicInputSchema>;
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 export type CompleteSessionInput = z.infer<typeof completeSessionSchema>;
+
+const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email').max(254));
+
+export const registerSchema = z.object({
+  email,
+  password: z.string().min(10, 'Use at least 10 characters').max(200),
+});
+
+export const loginSchema = z.object({ email, password: z.string().min(1, 'Required').max(200) });
+
+export type Credentials = z.infer<typeof loginSchema>;

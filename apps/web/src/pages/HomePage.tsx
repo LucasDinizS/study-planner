@@ -7,19 +7,21 @@ import {
   type PlanSummary,
   type ScheduledSession,
 } from '@study-planner/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api.ts';
 import { Timeline } from '../components/Timeline.tsx';
 import { EXAMPLE_AVAILABILITY, EXAMPLE_DAYS, EXAMPLE_TOPICS } from '../example.ts';
 import { formatDate, formatMinutes, formatShortDate } from '../format.ts';
+import { createPlan, useUser } from '../session.ts';
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function HomePage() {
-  const { data: plans, error, isPending } = useQuery({ queryKey: ['plans'], queryFn: api.listPlans });
-  if (isPending) return null;
+  const user = useUser();
+  const { data: plans, error, isPending } = useQuery({ queryKey: ['plans'], queryFn: api.listPlans, enabled: !!user });
+  if (user === undefined || (user && isPending)) return null;
 
   return (
     <>
@@ -68,6 +70,7 @@ const lastStudyDay = (sessions: ScheduledSession[]) => sessions.findLast((sessio
 /** Runs the same scheduler as the API, in the browser, so every click replans instantly. */
 function Intro() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const today = todayIn(timeZone);
   const examDate = addDays(today, EXAMPLE_DAYS);
   const [skipped, setSkipped] = useState<ReadonlySet<IsoDate>>(new Set());
@@ -83,7 +86,7 @@ function Intro() {
 
   const example = useMutation({
     mutationFn: () =>
-      api.createPlan({ name: 'ENEM', examDate, timeZone, availability: EXAMPLE_AVAILABILITY, topics: EXAMPLE_TOPICS }),
+      createPlan(queryClient, { name: 'ENEM', examDate, timeZone, availability: EXAMPLE_AVAILABILITY, topics: EXAMPLE_TOPICS }),
     onSuccess: (created) => navigate(`/plans/${created.id}`),
   });
 

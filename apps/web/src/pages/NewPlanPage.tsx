@@ -5,16 +5,17 @@ import {
   daysBetween,
   todayIn,
   topicInputSchema,
+  type CreatePlanInput,
   type TopicInput,
 } from '@study-planner/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { api } from '../api.ts';
 import { Timeline } from '../components/Timeline.tsx';
 import { WeekSliders } from '../components/WeekSliders.tsx';
 import { EXAMPLE_AVAILABILITY, EXAMPLE_DAYS, EXAMPLE_TOPICS } from '../example.ts';
 import { formatMinutes } from '../format.ts';
+import { createPlan } from '../session.ts';
 import { subjectColors } from '../subjects.ts';
 
 type TopicRow = TopicInput & { id: string };
@@ -41,12 +42,8 @@ export function NewPlanPage() {
   const colors = subjectColors(topics);
 
   const create = useMutation({
-    mutationFn: api.createPlan,
-    onSuccess: (plan) => {
-      queryClient.setQueryData(['plan', plan.id], plan);
-      void queryClient.invalidateQueries({ queryKey: ['plans'] });
-      navigate(`/plans/${plan.id}`);
-    },
+    mutationFn: (input: CreatePlanInput) => createPlan(queryClient, input),
+    onSuccess: (plan) => navigate(`/plans/${plan.id}`),
   });
 
   const updateTopic = (id: string, change: Partial<TopicInput>) =>

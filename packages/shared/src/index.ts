@@ -8,6 +8,11 @@ export * from './schemas.ts';
 export type SessionKind = 'study' | 'review';
 export type SessionStatus = 'planned' | 'done' | 'missed';
 
+/** A null email means a guest. */
+export interface UserView {
+  email: string | null;
+}
+
 export interface SessionView {
   id: string;
   topicId: string;

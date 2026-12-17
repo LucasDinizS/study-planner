@@ -7,13 +7,19 @@
 - Complete study sessions, and rate recall on reviews
 - Automatic rescheduling, and a warning when the syllabus does not fit
 
-## Milestone 2: accounts and quizzes
-- Sign-in, with plans owned by users. **Required before any public deployment:** the API currently has no authentication.
+## Milestone 2: accounts (built)
+- Email and password sign-up, with server-side sessions
+- Guest sessions: try everything first, keep the plans when signing up
+- Plans are private to their owner
+
+**Before a public launch:** password reset and email verification (both need an email provider), and account deletion.
+
+## Milestone 3: quizzes
 - Upload study material per topic
 - Quizzes generated from that material with the Gemini API, with citations
 - Quiz scores feed the review rating
 
-## Milestone 3: Gemini Notebook
+## Milestone 4: Gemini Notebook
 - Connect a Google account, create a notebook per subject and upload its sources
 - Keep it behind a `NotebookProvider` interface: the API is an early preview
 - The API cannot yet ask questions or read results back, so the planner must work without it

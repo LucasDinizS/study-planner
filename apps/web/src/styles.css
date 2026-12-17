@@ -60,6 +60,9 @@ small, .muted { color: var(--muted); font-size: 0.9rem; }
 mark { color: var(--on-marker); background: linear-gradient(178.5deg, transparent 15%, var(--marker) 16% 91%, transparent 92%); padding: 0 0.1em; margin-inline: -0.06em; white-space: nowrap; }
 .wordmark { font-weight: 700; font-stretch: 80%; font-size: 1.15rem; text-decoration: none; }
 .wordmark span { background: var(--marker); color: var(--on-marker); padding: 0.1em 0.25em; border-radius: 3px; }
+.site-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
+.site-header nav { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16rem; }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; min-height: 2.5rem; }
 .notice { background: color-mix(in srgb, var(--subject-4) 18%, var(--surface)); padding: 0.75rem 1rem; border-radius: 6px; }
 
@@ -124,6 +127,10 @@ progress::-moz-progress-bar { background: var(--color, var(--ink)); }
 .plan-name small { display: block; font-weight: 400; }
 .plan-progress { display: grid; gap: 0.35rem; }
 
+/* Account */
+.account { display: grid; grid-template-columns: 1fr minmax(0, 24rem); align-items: start; gap: 2.5rem 4rem; padding-top: clamp(1.5rem, 5vw, 4rem); }
+.account form { display: grid; gap: 1.1rem; }
+
 /* Plan */
 .plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-top: 1.5rem; }
 .plan-head { display: grid; grid-template-columns: 1fr 16rem; align-items: end; gap: 1.5rem 3rem; }
@@ -187,13 +194,16 @@ th { position: sticky; top: 0; background: var(--bg); }
 }
 
 @media (max-width: 56rem) {
-  .intro, .plan-head, .plan-body, .new-plan { grid-template-columns: minmax(0, 1fr); }
+  .intro, .plan-head, .plan-body, .new-plan, .account { grid-template-columns: minmax(0, 1fr); }
   .preview { position: static; }
   .topic-row { grid-template-columns: 1fr 1fr; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
   .topic-row::before { top: 0; bottom: 1rem; height: auto; }
   .topic-row .quiet { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 36rem) {
+  .site-header nav { gap: 0.25rem; }
+  .account-email { max-width: 7rem; }
+  .site-header nav .button, .site-header nav button { padding-inline: 0.6rem; }
   .column { padding-inline: 0.5px; }
   .tick.alternate { display: none; }
   .skipped .column[aria-pressed='true']::after { font-size: 0.8rem; }

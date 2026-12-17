@@ -1,6 +1,8 @@
-import express, { type ErrorRequestHandler } from 'express';
+import express, { type ErrorRequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import { completeSessionSchema, createPlanSchema, updatePlanSchema } from '@study-planner/shared';
+import { createAccountService } from './accounts.ts';
+import { authRoutes, currentUser, loadUser, rejectCrossSite, requireUser } from './auth.ts';
 import type { Db } from './db/client.ts';
 import { HttpError } from './errors.ts';
 import { createPlanService } from './plans.ts';
@@ -12,27 +14,37 @@ const parseId = (value: unknown) => {
   return result.data;
 };
 
+const userId = (res: Response) => currentUser(res)!.id;
+
 export function createApp(db: Db, now?: () => Date) {
   const service = createPlanService(db, now);
+  const accounts = createAccountService(db, now);
   const app = express();
-  app.use(express.json());
+  app.disable('x-powered-by');
+  // Behind a proxy, set how many hops to trust so rate limits see the real client address.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 0));
+  app.use('/api', rejectCrossSite, express.json());
 
   app.get('/api/health', (_req, res) => void res.json({ ok: true }));
-  app.get('/api/plans', async (_req, res) => void res.json(await service.list()));
+
+  app.use('/api', loadUser(accounts));
+  app.use('/api/auth', authRoutes(accounts));
+  app.use('/api/plans', requireUser);
+  app.get('/api/plans', async (_req, res) => void res.json(await service.list(userId(res))));
   app.post('/api/plans', async (req, res) => {
-    res.status(201).json(await service.create(createPlanSchema.parse(req.body)));
+    res.status(201).json(await service.create(userId(res), createPlanSchema.parse(req.body)));
   });
-  app.get('/api/plans/:id', async (req, res) => void res.json(await service.get(parseId(req.params.id))));
+  app.get('/api/plans/:id', async (req, res) => void res.json(await service.get(userId(res), parseId(req.params.id))));
   app.patch('/api/plans/:id', async (req, res) => {
-    res.json(await service.update(parseId(req.params.id), updatePlanSchema.parse(req.body)));
+    res.json(await service.update(userId(res), parseId(req.params.id), updatePlanSchema.parse(req.body)));
   });
   app.delete('/api/plans/:id', async (req, res) => {
-    await service.remove(parseId(req.params.id));
+    await service.remove(userId(res), parseId(req.params.id));
     res.status(204).end();
   });
   app.post('/api/plans/:id/sessions/:sessionId/complete', async (req, res) => {
     const input = completeSessionSchema.parse(req.body ?? {});
-    res.json(await service.completeSession(parseId(req.params.id), parseId(req.params.sessionId), input));
+    res.json(await service.completeSession(userId(res), parseId(req.params.id), parseId(req.params.sessionId), input));
   });
 
   app.use((_req, _res) => {

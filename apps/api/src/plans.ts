@@ -16,6 +16,7 @@ import { HttpError } from './errors.ts';
 import { topicProgress } from './progress.ts';
 
 const MAX_HORIZON_DAYS = 730;
+const MAX_PLANS = 50;
 
 type Plan = typeof plans.$inferSelect;
 
@@ -26,9 +27,12 @@ export function createPlanService(db: Db, now: () => Date = () => new Date()) {
     if (days > MAX_HORIZON_DAYS) throw new HttpError(422, 'The exam date must be within two years');
   };
 
-  /** Locks the plan so concurrent requests cannot interleave their replans. */
-  async function lockPlan(tx: Db, id: string): Promise<Plan> {
-    const [plan] = await tx.select().from(plans).where(eq(plans.id, id)).for('update');
+  /**
+   * Locks the plan so concurrent requests cannot interleave their replans.
+   * Someone else's plan looks the same as a missing one.
+   */
+  async function lockPlan(tx: Db, userId: string, id: string): Promise<Plan> {
+    const [plan] = await tx.select().from(plans).where(and(eq(plans.id, id), eq(plans.userId, userId))).for('update');
     if (!plan) throw new HttpError(404, 'Plan not found');
     return plan;
   }
@@ -109,7 +113,7 @@ export function createPlanService(db: Db, now: () => Date = () => new Date()) {
   }
 
   return {
-    list: (): Promise<PlanSummary[]> =>
+    list: (userId: string): Promise<PlanSummary[]> =>
       db
         .select({
           id: plans.id,
@@ -121,21 +125,25 @@ export function createPlanService(db: Db, now: () => Date = () => new Date()) {
             where t.plan_id = plans.id)`,
         })
         .from(plans)
+        .where(eq(plans.userId, userId))
         .orderBy(desc(plans.createdAt)),
 
-    create: ({ topics: topicInputs, ...input }: CreatePlanInput): Promise<PlanView> =>
+    create: (userId: string, { topics: topicInputs, ...input }: CreatePlanInput): Promise<PlanView> =>
       db.transaction(async (tx) => {
         assertExamDate(input.examDate, todayIn(input.timeZone, now()));
-        const [plan] = await tx.insert(plans).values(input).returning();
+        if ((await tx.$count(plans, eq(plans.userId, userId))) >= MAX_PLANS) {
+          throw new HttpError(422, `You can have up to ${MAX_PLANS} plans. Delete one to add another.`);
+        }
+        const [plan] = await tx.insert(plans).values({ ...input, userId }).returning();
         await tx.insert(topics).values(topicInputs.map((topic, position) => ({ ...topic, position, planId: plan!.id })));
         await replan(tx, plan!);
         return view(tx, plan!);
       }),
 
     /** Reading a plan also catches up on days that went by since it was last opened. */
-    get: (id: string): Promise<PlanView> =>
+    get: (userId: string, id: string): Promise<PlanView> =>
       db.transaction(async (tx) => {
-        const plan = await lockPlan(tx, id);
+        const plan = await lockPlan(tx, userId, id);
         const [overdue] = await tx
           .select({ id: sessions.id })
           .from(sessions)
@@ -151,9 +159,9 @@ export function createPlanService(db: Db, now: () => Date = () => new Date()) {
         return view(tx, plan);
       }),
 
-    update: (id: string, input: UpdatePlanInput): Promise<PlanView> =>
+    update: (userId: string, id: string, input: UpdatePlanInput): Promise<PlanView> =>
       db.transaction(async (tx) => {
-        const current = await lockPlan(tx, id);
+        const current = await lockPlan(tx, userId, id);
         if (input.examDate) assertExamDate(input.examDate, todayIn(current.timeZone, now()));
         const plan = { ...current, ...input };
         const { name, examDate, availability } = plan;
@@ -162,14 +170,14 @@ export function createPlanService(db: Db, now: () => Date = () => new Date()) {
         return view(tx, plan);
       }),
 
-    remove: async (id: string): Promise<void> => {
-      const deleted = await db.delete(plans).where(eq(plans.id, id)).returning({ id: plans.id });
+    remove: async (userId: string, id: string): Promise<void> => {
+      const deleted = await db.delete(plans).where(and(eq(plans.id, id), eq(plans.userId, userId))).returning({ id: plans.id });
       if (deleted.length === 0) throw new HttpError(404, 'Plan not found');
     },
 
-    completeSession: (planId: string, sessionId: string, input: CompleteSessionInput): Promise<PlanView> =>
+    completeSession: (userId: string, planId: string, sessionId: string, input: CompleteSessionInput): Promise<PlanView> =>
       db.transaction(async (tx) => {
-        const plan = await lockPlan(tx, planId);
+        const plan = await lockPlan(tx, userId, planId);
         const [session] = await tx
           .select()
           .from(sessions)
