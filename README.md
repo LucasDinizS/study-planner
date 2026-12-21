@@ -8,7 +8,7 @@ Turns an exam date, a syllabus and your weekly availability into a day-by-day st
 
 On the home page, tear off today's page as "studied" or "skipped" and watch the remaining days rearrange.
 
-![Plan page: a timeline of every day until the exam, with today's sessions below](docs/plan.png)
+![Plan page: a timeline of every day until the exam, with today's Ecology review offering a quiz](docs/plan.png)
 
 ## Design
 
@@ -23,6 +23,8 @@ Each topic has a question bank. When a review is due, the student can take a qui
 Questions come from anywhere: the app gives a prompt to send to Gemini Notebook, or any AI assistant, together with the student's own sources, and reads the plain text answer back. The parser forgives Markdown, numbering, citation marks and chatter, and skips incomplete questions instead of guessing.
 
 The answers stay on the server until the quiz is submitted, and the server grades it.
+
+![A graded quiz in Portuguese: the wrong pick crossed out, the right answer checked with its explanation, and a score of 4 of 5 that schedules the next review](docs/quiz.png)
 
 The example plan starts in motion: a few days already studied, one missed, and an Ecology review with a quiz due today.
 
