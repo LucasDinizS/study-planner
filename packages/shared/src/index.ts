@@ -1,6 +1,9 @@
 import type { IsoDate } from './dates.ts';
 
 export * from './dates.ts';
+export * from './errors.ts';
+export * from './example.ts';
+export * from './quiz.ts';
 export * from './reviews.ts';
 export * from './scheduler.ts';
 export * from './schemas.ts';
@@ -32,6 +35,26 @@ export interface TopicView {
   doneMinutes: number;
   /** Study time that does not fit before the exam. */
   unscheduledMinutes: number;
+  questionCount: number;
+}
+
+export interface QuestionView {
+  id: string;
+  prompt: string;
+  options: string[];
+  answer: number;
+  why: string | null;
+}
+
+/** A question as asked: the answer stays on the server until the quiz is submitted. */
+export type QuizQuestion = Pick<QuestionView, 'id' | 'prompt' | 'options'>;
+
+export interface QuizResult {
+  correct: number;
+  confidence: number;
+  answers: Pick<QuestionView, 'id' | 'answer' | 'why'>[];
+  /** The updated plan when the quiz settled a review. */
+  plan: PlanView | null;
 }
 
 export interface PlanSummary {

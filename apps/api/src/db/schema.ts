@@ -66,3 +66,18 @@ export const sessions = pgTable(
   },
   (t) => [index().on(t.planId, t.date), check('sessions_confidence', sql`${t.confidence} between 1 and 4`)],
 );
+
+export const questions = pgTable(
+  'questions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    topicId: uuid('topic_id').notNull().references(() => topics.id, { onDelete: 'cascade' }),
+    prompt: text().notNull(),
+    options: jsonb().$type<string[]>().notNull(),
+    /** Index into options. */
+    answer: integer().notNull(),
+    why: text(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.topicId)],
+);

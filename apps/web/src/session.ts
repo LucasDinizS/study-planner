@@ -1,4 +1,4 @@
-import type { CreatePlanInput, UserView } from '@study-planner/shared';
+import type { UserView } from '@study-planner/shared';
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { api } from './api.ts';
 
@@ -17,9 +17,9 @@ export function switchUser(queryClient: QueryClient, user: UserView | null) {
 }
 
 /** Anyone can create a plan: visitors get a guest session on the first one. */
-export async function createPlan(queryClient: QueryClient, input: CreatePlanInput) {
+export async function createPlan<T extends { id: string }>(queryClient: QueryClient, create: () => Promise<T>) {
   if (!queryClient.getQueryData(key)) queryClient.setQueryData(key, await api.startGuest());
-  const plan = await api.createPlan(input);
+  const plan = await create();
   queryClient.setQueryData(['plan', plan.id], plan);
   void queryClient.invalidateQueries({ queryKey: ['plans'] });
   return plan;

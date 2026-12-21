@@ -3,6 +3,9 @@ import {
   buildSchedule,
   createPlanSchema,
   daysBetween,
+  EXAMPLE_AVAILABILITY,
+  EXAMPLE_DAYS,
+  exampleTopics,
   todayIn,
   topicInputSchema,
   type CreatePlanInput,
@@ -14,8 +17,8 @@ import { useNavigate } from 'react-router';
 import { Timeline } from '../components/Timeline.tsx';
 import { Shape } from '../components/Shape.tsx';
 import { WeekSliders } from '../components/WeekSliders.tsx';
-import { EXAMPLE_AVAILABILITY, EXAMPLE_DAYS, EXAMPLE_TOPICS } from '../example.ts';
-import { formatMinutes } from '../format.ts';
+import { errorText, useI18n } from '../i18n.tsx';
+import { api } from '../api.ts';
 import { createPlan } from '../session.ts';
 import { subjectStyles } from '../subjects.ts';
 
@@ -33,6 +36,7 @@ const newRow = (topic: Partial<TopicInput> = {}): TopicRow => ({
 });
 
 export function NewPlanPage() {
+  const { t, language } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const today = todayIn(timeZone);
@@ -43,7 +47,7 @@ export function NewPlanPage() {
   const styles = subjectStyles(topics);
 
   const create = useMutation({
-    mutationFn: (input: CreatePlanInput) => createPlan(queryClient, input),
+    mutationFn: (input: CreatePlanInput) => createPlan(queryClient, () => api.createPlan(input)),
     onSuccess: (plan) => navigate(`/plans/${plan.id}`),
   });
 
@@ -54,7 +58,7 @@ export function NewPlanPage() {
     setName('ENEM');
     setExamDate(addDays(today, EXAMPLE_DAYS));
     setAvailability(EXAMPLE_AVAILABILITY);
-    setTopics(EXAMPLE_TOPICS.map(newRow));
+    setTopics(exampleTopics(language).map(newRow));
   };
 
   const submit = (event: FormEvent) => {
@@ -85,18 +89,18 @@ export function NewPlanPage() {
   return (
     <form onSubmit={submit} className="new-plan">
       <div className="section-head page-head">
-        <h1>New plan</h1>
-        <button type="button" onClick={fillExample}>Fill with an example</button>
+        <h1>{t.newPlan}</h1>
+        <button type="button" onClick={fillExample}>{t.fillExample}</button>
       </div>
 
       <div className="new-plan-form">
         <div className="exam-fields">
           <label>
-            <span>Exam</span>
+            <span>{t.examName}</span>
             <input required maxLength={120} placeholder="ENEM" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label>
-            <span>Exam date</span>
+            <span>{t.examDate}</span>
             <input
               type="date"
               required
@@ -108,29 +112,27 @@ export function NewPlanPage() {
           </label>
         </div>
 
-        <h2>Topics</h2>
+        <h2>{t.topics}</h2>
         <div className="topic-rows">
           {topics.map((topic) => (
             <div className="topic-row" key={topic.id}>
               <Shape subject={topic.subject ? styles.get(topic.subject) : undefined} />
               <label>
-                <span>Subject</span>
+                <span>{t.subject}</span>
                 <input required maxLength={120} value={topic.subject} onChange={(e) => updateTopic(topic.id, { subject: e.target.value })} />
               </label>
               <label>
-                <span>Topic</span>
+                <span>{t.topic}</span>
                 <input required maxLength={120} value={topic.name} onChange={(e) => updateTopic(topic.id, { name: e.target.value })} />
               </label>
               <label>
-                <span>Difficulty</span>
+                <span>{t.difficulty}</span>
                 <select value={topic.difficulty} onChange={(e) => updateTopic(topic.id, { difficulty: Number(e.target.value) })}>
-                  <option value={1}>Easy</option>
-                  <option value={2}>Medium</option>
-                  <option value={3}>Hard</option>
+                  {t.difficulties.map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
                 </select>
               </label>
               <label>
-                <span>Minutes</span>
+                <span>{t.minutesLabel}</span>
                 <input
                   type="number"
                   required
@@ -145,33 +147,33 @@ export function NewPlanPage() {
                 type="button"
                 className="quiet"
                 disabled={topics.length === 1}
-                aria-label={`Remove ${topic.name || 'topic'}`}
+                aria-label={t.removeTopic(topic.name)}
                 onClick={() => setTopics((rows) => rows.filter((row) => row.id !== topic.id))}
               >
-                Remove
+                {t.remove}
               </button>
             </div>
           ))}
         </div>
         <button type="button" onClick={() => setTopics((rows) => [...rows, newRow({ subject: rows.at(-1)?.subject })])}>
-          Add topic
+          {t.addTopic}
         </button>
       </div>
 
       <aside className="preview">
         <WeekSliders value={availability} onChange={setAvailability} />
         {canPreview && (
-          <Timeline label="Preview of your schedule" today={today} examDate={examDate} topics={ready} sessions={preview} />
+          <Timeline label={t.previewLabel} today={today} examDate={examDate} topics={ready} sessions={preview} />
         )}
         <p aria-live="polite" className={missing > 0 ? 'notice' : 'muted'}>
           {ready.length === 0
-            ? 'Name a topic to see your schedule take shape.'
+            ? t.nameATopic
             : missing > 0
-              ? `${formatMinutes(missing)} won't fit before the exam. Add study time or move the date.`
-              : 'Everything fits before the exam.'}
+              ? t.wontFit(missing)
+              : t.everythingFits}
         </p>
-        {create.error && <p role="alert" className="notice">{create.error.message}</p>}
-        <button className="primary wide" disabled={create.isPending}>{create.isPending ? 'Creating…' : 'Create plan'}</button>
+        {create.error && <p role="alert" className="notice">{errorText(t, create.error)}</p>}
+        <button className="primary wide" disabled={create.isPending}>{create.isPending ? t.creating : t.createPlan}</button>
       </aside>
     </form>
   );

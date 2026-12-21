@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { formatMinutes, WEEKDAYS } from '../format.ts';
+import { useI18n } from '../i18n.tsx';
 
 interface Props {
   value: number[];
@@ -13,13 +13,14 @@ const snap = (minutes: number, previous: number) => {
 };
 
 export function WeekSliders({ value, onChange }: Props) {
+  const { t } = useI18n();
   const max = Math.max(240, ...value);
   return (
     <fieldset className="week">
-      <legend>Study time per weekday</legend>
-      {WEEKDAYS.map((day, index) => (
+      <legend>{t.studyTime}</legend>
+      {t.weekdays.map((day, index) => (
         <label key={day} style={{ '--level': value[index]! / max } as CSSProperties}>
-          <span className="week-value">{value[index] ? formatMinutes(value[index]!).replace('min', 'm') : 'Off'}</span>
+          <span className="week-value">{value[index] ? t.minutes(value[index]!).replace('min', 'm') : t.off}</span>
           <span className="week-track">
             <input
               type="range"
@@ -27,8 +28,8 @@ export function WeekSliders({ value, onChange }: Props) {
               max={max}
               step={5}
               value={value[index]}
-              aria-label={`${day} study time`}
-              aria-valuetext={value[index] ? formatMinutes(value[index]!) : 'Day off'}
+              aria-label={t.weekdayTime(day)}
+              aria-valuetext={value[index] ? t.minutes(value[index]!) : t.dayOff}
               onChange={(event) => onChange(value.with(index, snap(event.target.valueAsNumber, value[index]!)))}
             />
           </span>

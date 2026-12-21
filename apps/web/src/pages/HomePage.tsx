@@ -1,23 +1,23 @@
-import { addDays, daysBetween, todayIn, type PlanSummary } from '@study-planner/shared';
+import { daysBetween, todayIn, type PlanSummary } from '@study-planner/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api.ts';
 import { CalendarDemo } from '../components/CalendarDemo.tsx';
-import { EXAMPLE_AVAILABILITY, EXAMPLE_DAYS, EXAMPLE_TOPICS } from '../example.ts';
-import { formatDate, formatMinutes } from '../format.ts';
+import { errorText, useI18n } from '../i18n.tsx';
 import { createPlan, useUser } from '../session.ts';
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function HomePage() {
   const user = useUser();
+  const { t } = useI18n();
   const { data: plans, error, isPending } = useQuery({ queryKey: ['plans'], queryFn: api.listPlans, enabled: !!user });
   if (user === undefined || (user && isPending)) return null;
 
   return (
     <div className="home">
-      {error && <p role="alert" className="notice">{error.message}</p>}
+      {error && <p role="alert" className="notice">{errorText(t, error)}</p>}
       {plans && plans.length > 0 && <PlanList plans={plans} />}
       <Intro />
       <ReviewRhythm />
@@ -27,12 +27,13 @@ export function HomePage() {
 }
 
 function PlanList({ plans }: { plans: PlanSummary[] }) {
+  const { t } = useI18n();
   const today = todayIn(timeZone);
   return (
     <section className="plan-list">
       <div className="section-head">
-        <h2>Your plans</h2>
-        <Link className="button" to="/new">New plan</Link>
+        <h2>{t.yourPlans}</h2>
+        <Link className="button" to="/new">{t.newPlan}</Link>
       </div>
       <ul>
         {plans.map((plan) => (
@@ -41,11 +42,11 @@ function PlanList({ plans }: { plans: PlanSummary[] }) {
               <span className="leaf-date">
                 <span>{plan.name}</span>
                 <strong>{Math.max(0, daysBetween(today, plan.examDate))}</strong>
-                <span>days until {formatDate(plan.examDate)}</span>
+                <span>{t.daysUntil(plan.examDate)}</span>
               </span>
               <span className="plan-progress">
-                <progress aria-label={`${plan.name} progress`} value={plan.doneMinutes} max={plan.totalMinutes} />
-                <small>{formatMinutes(plan.doneMinutes)} of {formatMinutes(plan.totalMinutes)} studied</small>
+                <progress aria-label={t.progressOf(plan.name)} value={plan.doneMinutes} max={plan.totalMinutes} />
+                <small>{t.studiedOf(plan.doneMinutes, plan.totalMinutes)}</small>
               </span>
             </Link>
           </li>
@@ -58,33 +59,28 @@ function PlanList({ plans }: { plans: PlanSummary[] }) {
 function ExampleButton() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { t, language } = useI18n();
   const example = useMutation({
-    mutationFn: () =>
-      createPlan(queryClient, {
-        name: 'ENEM',
-        examDate: addDays(todayIn(timeZone), EXAMPLE_DAYS),
-        timeZone,
-        availability: EXAMPLE_AVAILABILITY,
-        topics: EXAMPLE_TOPICS,
-      }),
+    mutationFn: () => createPlan(queryClient, () => api.createExample({ language, timeZone })),
     onSuccess: (created) => navigate(`/plans/${created.id}`),
   });
   return (
     <>
-      <button onClick={() => example.mutate()} disabled={example.isPending}>Open an example</button>
-      {example.error && <span role="alert" className="notice">{example.error.message}</span>}
+      <button onClick={() => example.mutate()} disabled={example.isPending}>{t.openExample}</button>
+      {example.error && <span role="alert" className="notice">{errorText(t, example.error)}</span>}
     </>
   );
 }
 
 function Intro() {
+  const { t } = useI18n();
   return (
     <section className="intro">
-      <h1>The calendar that forgives a missed day</h1>
+      <h1>{t.headline}</h1>
       <div className="intro-copy">
-        <p>Tell it when the exam is and what you need to learn. It plans every day until then, and replans when you don’t follow it.</p>
+        <p>{t.pitch}</p>
         <div className="actions">
-          <Link className="button primary" to="/new">Plan my exam</Link>
+          <Link className="button primary" to="/new">{t.planMyExam}</Link>
           <ExampleButton />
         </div>
       </div>
@@ -93,28 +89,19 @@ function Intro() {
   );
 }
 
-const REVIEWS = [
-  { day: 0, label: 'Study' },
-  { day: 1, label: '+1 day' },
-  { day: 4, label: '+3 days' },
-  { day: 11, label: '+7 days' },
-  { day: 25, label: '+14 days' },
-  { day: 55, label: '+30 days' },
-];
+const REVIEW_DAYS = [0, 1, 4, 11, 25, 55];
 
 function ReviewRhythm() {
+  const { t } = useI18n();
   return (
     <section className="rhythm">
-      <h2>You forget on a curve, so it reviews on one</h2>
-      <p>
-        A finished topic comes back the next day, then after longer and longer gaps. Tell it you forgot, and the
-        topic starts again from tomorrow. Reviews never take more than half a day while there is something new to learn.
-      </p>
+      <h2>{t.rhythmTitle}</h2>
+      <p>{t.rhythmText}</p>
       <ol>
-        {REVIEWS.map(({ day, label }) => (
+        {REVIEW_DAYS.map((day, i) => (
           <li key={day} style={{ '--at': Math.sqrt(day / 55) } as CSSProperties}>
-            <strong>{day === 0 ? 'Day 0' : day}</strong>
-            <span>{label}</span>
+            <strong>{day === 0 ? t.dayZero : day}</strong>
+            <span>{day === 0 ? t.studyStep : t.afterDays(day - REVIEW_DAYS[i - 1]!)}</span>
           </li>
         ))}
       </ol>
@@ -123,13 +110,14 @@ function ReviewRhythm() {
 }
 
 function Closing() {
+  const { t } = useI18n();
   return (
     <section className="closing">
-      <h2>When is your exam?</h2>
-      <Link className="button primary" to="/new">Plan my exam</Link>
-      <p>No account needed to start. Create one later to keep your plans.</p>
+      <h2>{t.closingTitle}</h2>
+      <Link className="button primary" to="/new">{t.planMyExam}</Link>
+      <p>{t.closingText}</p>
       <footer>
-        Designed and built by Lucas Diniz. <a href="https://github.com/LucasDinizS/study-planner">Read the code on GitHub</a>
+        {t.builtBy} <a href="https://github.com/LucasDinizS/study-planner">{t.readCode}</a>
       </footer>
     </section>
   );

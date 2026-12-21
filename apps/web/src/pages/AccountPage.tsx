@@ -2,10 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { api } from '../api.ts';
+import { errorText, useI18n } from '../i18n.tsx';
 import { switchUser, useUser } from '../session.ts';
 
 export function AccountPage({ mode }: { mode: 'login' | 'register' }) {
   const user = useUser();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -24,21 +26,19 @@ export function AccountPage({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <div className="account">
-      <h1>{isNew ? 'Keep your plans' : 'Welcome back'}</h1>
+      <h1>{isNew ? t.keepYourPlans : t.welcomeBack}</h1>
       <form onSubmit={(event: FormEvent) => { event.preventDefault(); submit.mutate(); }}>
         {user && (
           <p>
-            {isNew
-              ? 'The plans you made as a guest will be saved to your account.'
-              : 'The plans you made as a guest will move to your account.'}
+            {isNew ? t.guestSaved : t.guestMoved}
           </p>
         )}
         <label>
-          <span>Email</span>
+          <span>{t.email}</span>
           <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label>
-          <span>Password</span>
+          <span>{t.password}</span>
           <input
             type="password"
             name="password"
@@ -50,14 +50,14 @@ export function AccountPage({ mode }: { mode: 'login' | 'register' }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {isNew && <small id="password-hint">At least 10 characters. A few random words work well.</small>}
+          {isNew && <small id="password-hint">{t.passwordHint}</small>}
         </label>
-        {submit.error && <p role="alert" className="notice">{submit.error.message}</p>}
-        <button className="primary wide" disabled={submit.isPending}>{isNew ? 'Create account' : 'Sign in'}</button>
+        {submit.error && <p role="alert" className="notice">{errorText(t, submit.error)}</p>}
+        <button className="primary wide" disabled={submit.isPending}>{isNew ? t.createAccount : t.signIn}</button>
         <p className="muted">
           {isNew
-            ? <>Already have an account? <Link to="/login">Sign in</Link></>
-            : <>New here? <Link to="/register">Create an account</Link></>}
+            ? <>{t.haveAccount} <Link to="/login">{t.signIn}</Link></>
+            : <>{t.newHere} <Link to="/register">{t.createAnAccount}</Link></>}
         </p>
       </form>
     </div>

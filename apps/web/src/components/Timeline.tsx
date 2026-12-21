@@ -7,7 +7,7 @@ import {
   type SessionStatus,
 } from '@study-planner/shared';
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { formatDate, formatMinutes, formatShortDate } from '../format.ts';
+import { useI18n } from '../i18n.tsx';
 import { subjectStyles } from '../subjects.ts';
 import { Shape } from './Shape.tsx';
 
@@ -23,6 +23,7 @@ interface Props {
 
 /** Every day until the exam as a column, with one colored segment per session. */
 export function Timeline({ label, today, examDate, topics, sessions, selected, onSelect }: Props) {
+  const { t } = useI18n();
   const root = useRef<HTMLDivElement>(null);
   const columns = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState<{ date: IsoDate; left: number; share: number } | null>(null);
@@ -62,10 +63,10 @@ export function Timeline({ label, today, examDate, topics, sessions, selected, o
   };
 
   const describe = (date: IsoDate) => {
-    const items = (byDate.get(date) ?? []).map(
-      (s) => `${topicById.get(s.topicId)?.name} ${s.kind} ${formatMinutes(s.minutes)}${s.status === 'missed' ? ' missed' : ''}`,
+    const items = (byDate.get(date) ?? []).map((s) =>
+      t.sessionLine(topicById.get(s.topicId)?.name ?? '', s.kind, s.minutes, s.status),
     );
-    return `${formatDate(date)}: ${items.join(', ') || 'no study'}`;
+    return `${t.date(date)}: ${items.join('; ') || t.noStudy}`;
   };
 
   const activeSessions = active ? (byDate.get(active.date) ?? []) : [];
@@ -111,15 +112,15 @@ export function Timeline({ label, today, examDate, topics, sessions, selected, o
                 ))}
               </span>
               {date === today ? (
-                <span className="tick strong">Today</span>
+                <span className="tick strong">{t.today}</span>
               ) : (
                 hasTick(date, index) && (
-                  <span className={`tick${Math.floor(index / 7) % 2 ? '' : ' alternate'}`}>{formatShortDate(date)}</span>
+                  <span className={`tick${Math.floor(index / 7) % 2 ? '' : ' alternate'}`}>{t.shortDate(date)}</span>
                 )
               )}
             </button>
           ))}
-          <span className="exam-flag" aria-hidden><span>Exam</span></span>
+          <span className="exam-flag" aria-hidden><span>{t.exam}</span></span>
         </div>
       </div>
 
@@ -129,14 +130,14 @@ export function Timeline({ label, today, examDate, topics, sessions, selected, o
           aria-hidden
           style={{ left: active.left, transform: `translateX(${-active.share * 100}%)` }}
         >
-          <strong>{formatDate(active.date)}</strong>
-          {activeSessions.length === 0 && <span>No study</span>}
+          <strong>{t.date(active.date)}</strong>
+          {activeSessions.length === 0 && <span>{t.noStudy}</span>}
           {activeSessions.map((session, i) => (
             <span key={i} className="tooltip-row">
               <Shape subject={styleOf(session.topicId)} review={session.kind === 'review'} />
-              <b>{formatMinutes(session.minutes)}</b> {topicById.get(session.topicId)?.name}
-              {session.kind === 'review' && ' review'}
-              {session.status === 'missed' && ' missed'}
+              <b>{t.minutes(session.minutes)}</b> {topicById.get(session.topicId)?.name}
+              {session.kind === 'review' && ` · ${t.review.toLowerCase()}`}
+              {session.status === 'missed' && ` · ${t.missed.toLowerCase()}`}
             </span>
           ))}
         </div>
@@ -144,10 +145,10 @@ export function Timeline({ label, today, examDate, topics, sessions, selected, o
 
       <figcaption className="legend">
         {[...styles].map(([subject, style]) => (
-          <span key={subject}><Shape subject={style} />{subject || 'Untitled'}</span>
+          <span key={subject}><Shape subject={style} />{subject || t.untitled}</span>
         ))}
-        <span><Shape review />Review</span>
-        {sessions.some((session) => session.status === 'missed') && <span><i className="missed" />Missed</span>}
+        <span><Shape review />{t.review}</span>
+        {sessions.some((session) => session.status === 'missed') && <span><i className="missed" />{t.missed}</span>}
       </figcaption>
     </figure>
   );

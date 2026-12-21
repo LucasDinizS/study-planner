@@ -1,13 +1,16 @@
 import {
   addDays,
   buildSchedule,
+  EXAMPLE_AVAILABILITY,
+  EXAMPLE_DAYS,
+  exampleTopics,
   firstReview,
   nextReview,
   type IsoDate,
+  type Language,
   type SchedulableTopic,
   type ScheduledSession,
 } from '@study-planner/shared';
-import { EXAMPLE_AVAILABILITY, EXAMPLE_DAYS, EXAMPLE_TOPICS } from './example.ts';
 
 /** A session with a name that survives replanning, so its shape can travel between days. */
 export type NamedSession = ScheduledSession & { name: string };
@@ -22,13 +25,15 @@ export interface DemoState {
   past: { date: IsoDate; outcome: Outcome | 'off'; sessions: NamedSession[] }[];
 }
 
-export const demoTopics = EXAMPLE_TOPICS.map((topic, index) => ({ ...topic, id: `t${index}` }));
+/** Ids match across languages, so switching language keeps the demo where it was. */
+export const demoTopics = (language: Language) =>
+  exampleTopics(language).map((topic, index) => ({ ...topic, id: `t${index}` }));
 
 export const startDemo = (today: IsoDate): DemoState => ({
   start: today,
   today,
   examDate: addDays(today, EXAMPLE_DAYS),
-  topics: demoTopics.map((topic) => ({ ...topic, remainingMinutes: topic.estimatedMinutes, review: null })),
+  topics: demoTopics('en').map((topic) => ({ ...topic, remainingMinutes: topic.estimatedMinutes, review: null })),
   lastSubject: null,
   past: [],
 });

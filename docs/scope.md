@@ -14,10 +14,13 @@
 
 **Before a public launch:** password reset and email verification (both need an email provider), and account deletion.
 
-## Milestone 3: quizzes
-- Upload study material per topic
-- Quizzes generated from that material with the Gemini API, with citations
-- Quiz scores feed the review rating
+## Milestone 3: quizzes and Portuguese (built)
+- A question bank per topic, filled by pasting plain text from Gemini Notebook or any AI assistant
+- Reviews can be a quiz graded on the server, and the score feeds the review rating
+- Practice quizzes outside reviews
+- The whole app in English and Portuguese
+
+Generating questions on the server with the Gemini API was dropped: its terms require adult users and exclude apps likely used by minors.
 
 ## Milestone 4: Gemini Notebook
 - Connect a Google account, create a notebook per subject and upload its sources

@@ -2,15 +2,23 @@ import { addDays, daysBetween, todayIn, weekdayOf, type IsoDate } from '@study-p
 import { useMemo, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { demoSchedule, demoTopics, startDemo, tearOff, type NamedSession, type Outcome } from '../demo.ts';
-import { formatDate, formatMinutes, formatShortDate, WEEKDAYS } from '../format.ts';
+import { useI18n } from '../i18n.tsx';
 import { subjectStyles } from '../subjects.ts';
 import { Leaf } from './Leaf.tsx';
 import { Shape } from './Shape.tsx';
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const styles = subjectStyles(demoTopics);
-const topicById = new Map(demoTopics.map((topic) => [topic.id, topic]));
-const styleOf = (session: NamedSession) => styles.get(topicById.get(session.topicId)!.subject);
+
+function useDemoTopics() {
+  const { t, language } = useI18n();
+  return useMemo(() => {
+    const topics = demoTopics(language);
+    const styles = subjectStyles(topics);
+    const topicById = new Map(topics.map((topic) => [topic.id, topic]));
+    const styleOf = (session: NamedSession) => styles.get(topicById.get(session.topicId)!.subject);
+    return { t, styles, topicById, styleOf };
+  }, [t, language]);
+}
 
 const lastNewTopic = (sessions: NamedSession[]) => sessions.findLast((session) => session.kind === 'study')?.date;
 
@@ -22,6 +30,7 @@ function animate(change: () => void) {
 }
 
 export function CalendarDemo() {
+  const { t, topicById, styleOf } = useDemoTopics();
   const [state, setState] = useState(() => startDemo(todayIn(timeZone)));
   const [torn, setTorn] = useState<{ date: IsoDate; outcome: Outcome } | null>(null);
   const sessions = useMemo(() => demoSchedule(state), [state]);
@@ -48,15 +57,15 @@ export function CalendarDemo() {
 
   const status = isExam
     ? unfinished > 0
-      ? `Exam day, with ${formatMinutes(unfinished)} left unstudied.`
-      : 'Exam day, and everything is covered.'
+      ? t.examDayLeft(unfinished)
+      : t.examDayCovered
     : missed === 0
-      ? 'Try skipping today. Watch the wall.'
+      ? t.trySkipping
       : unfinished > 0
-        ? `${formatMinutes(unfinished)} no longer fits before the exam. Even a good plan has limits.`
+        ? t.noLongerFits(unfinished)
         : !finish
-          ? 'Every topic is studied. Only reviews from here.'
-          : `${missed} ${missed === 1 ? 'day' : 'days'} skipped. New topics now end ${formatShortDate(finish)}${finish === original ? ', same as before' : `, not ${formatShortDate(original!)}`}.`;
+          ? t.allStudied
+          : t.skippedSummary(missed, finish, original!);
 
   return (
     <div className="calendar-demo">
@@ -67,8 +76,8 @@ export function CalendarDemo() {
         <Leaf date={today} className="today-leaf">
           {isExam ? (
             <div className="leaf-body">
-              <p className="leaf-note">Exam day. Breathe.</p>
-              <button className="primary" onClick={reset}>Start over</button>
+              <p className="leaf-note">{t.breathe}</p>
+              <button className="primary" onClick={reset}>{t.startOver}</button>
             </div>
           ) : (
             <div className="leaf-body">
@@ -77,21 +86,21 @@ export function CalendarDemo() {
                   <li key={session.name}>
                     <Shape subject={styleOf(session)} review={session.kind === 'review'} />
                     {topicById.get(session.topicId)!.name}
-                    <small>{session.kind === 'review' ? 'review' : formatMinutes(session.minutes)}</small>
+                    <small>{session.kind === 'review' ? t.review.toLowerCase() : t.minutes(session.minutes)}</small>
                   </li>
                 ))}
               </ul>
-              {todays.length === 0 && <p className="leaf-note">Nothing today.</p>}
+              {todays.length === 0 && <p className="leaf-note">{t.nothingToday}</p>}
               <div className="leaf-actions">
-                {todays.length > 0 && <button onClick={() => tear('missed')}>Skip it</button>}
-                <button className="primary" onClick={() => tear('done')}>{todays.length > 0 ? 'Studied' : 'Next day'}</button>
+                {todays.length > 0 && <button onClick={() => tear('missed')}>{t.skipIt}</button>}
+                <button className="primary" onClick={() => tear('done')}>{todays.length > 0 ? t.studied : t.nextDay}</button>
               </div>
             </div>
           )}
         </Leaf>
         <p className="demo-status" aria-live="polite">
           {status}
-          {state.past.length > 0 && !isExam && <> <button className="link" onClick={reset}>Start over</button></>}
+          {state.past.length > 0 && !isExam && <> <button className="link" onClick={reset}>{t.startOver}</button></>}
         </p>
       </div>
       <Wall state={state} sessions={sessions} />
@@ -100,6 +109,7 @@ export function CalendarDemo() {
 }
 
 function Wall({ state, sessions }: { state: ReturnType<typeof startDemo>; sessions: NamedSession[] }) {
+  const { t, styles, topicById, styleOf } = useDemoTopics();
   const { start, today, examDate, past } = state;
   const planned = Map.groupBy(sessions, (session) => session.date);
   const pastByDate = new Map(past.map((day) => [day.date, day]));
@@ -107,14 +117,14 @@ function Wall({ state, sessions }: { state: ReturnType<typeof startDemo>; sessio
 
   return (
     <div className="wall-wrap">
-      <div className="wall-weekdays" aria-hidden>{WEEKDAYS.map((day) => <span key={day}>{day}</span>)}</div>
-      <ol className="wall" aria-label="Example schedule until the exam">
+      <div className="wall-weekdays" aria-hidden>{t.weekdays.map((day) => <span key={day}>{day}</span>)}</div>
+      <ol className="wall" aria-label={t.exampleWall}>
         {days.map((date, index) => {
           const before = pastByDate.get(date);
           const isExam = date === examDate;
           const items = (before ? (before.outcome === 'done' ? before.sessions : []) : planned.get(date)) ?? [];
           const day = Number(date.slice(8));
-          const summary = items.map((s) => `${topicById.get(s.topicId)!.name} ${s.kind} ${formatMinutes(s.minutes)}`).join(', ');
+          const summary = items.map((s) => t.sessionLine(topicById.get(s.topicId)!.name, s.kind, s.minutes)).join('; ');
           return (
             <li
               key={date}
@@ -127,12 +137,12 @@ function Wall({ state, sessions }: { state: ReturnType<typeof startDemo>; sessio
               ].filter(Boolean).join(' ')}
               style={index === 0 ? { gridColumnStart: weekdayOf(date) + 1 } : undefined}
             >
-              <span className="cell-date" aria-hidden>{day}{(day === 1 || index === 0) && <small>{formatShortDate(date).split(' ')[0]}</small>}</span>
+              <span className="cell-date" aria-hidden>{day}{(day === 1 || index === 0) && <small>{t.month(date)}</small>}</span>
               <span className="sr-only">
-                {formatDate(date)}: {isExam ? 'exam' : before?.outcome === 'missed' ? 'skipped' : `${summary || 'no study'}${before?.outcome === 'done' ? ', done' : ''}`}
+                {t.date(date)}: {isExam ? t.exam : before?.outcome === 'missed' ? t.skipped : `${summary || t.noStudy}${before?.outcome === 'done' ? ` (${t.done.toLowerCase()})` : ''}`}
               </span>
-              {isExam && <strong aria-hidden>Exam</strong>}
-              {before?.outcome === 'missed' && <em aria-hidden>skipped</em>}
+              {isExam && <strong aria-hidden>{t.exam}</strong>}
+              {before?.outcome === 'missed' && <em aria-hidden>{t.skipped}</em>}
               <span className="cell-shapes">
                 {items.map((session) => (
                   <Shape
@@ -149,7 +159,7 @@ function Wall({ state, sessions }: { state: ReturnType<typeof startDemo>; sessio
       </ol>
       <p className="legend">
         {[...styles].map(([subject, style]) => <span key={subject}><Shape subject={style} />{subject}</span>)}
-        <span><Shape review />Review</span>
+        <span><Shape review />{t.review}</span>
       </p>
     </div>
   );

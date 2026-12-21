@@ -62,7 +62,7 @@ export function createAccountService(db: Db, now: () => Date = () => new Date())
       const passwordHash = await hashPassword(password);
       return db.transaction(async (tx) => {
         const [taken] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email));
-        if (taken) throw new HttpError(409, 'This email already has an account. Sign in instead.');
+        if (taken) throw new HttpError(409, 'email_taken');
         const [upgraded] =
           current && current.email === null
             ? await tx
@@ -75,7 +75,7 @@ export function createAccountService(db: Db, now: () => Date = () => new Date())
         const [created] = upgraded
           ? [upgraded]
           : await tx.insert(users).values({ email, passwordHash }).onConflictDoNothing().returning({ id: users.id });
-        if (!created) throw new HttpError(409, 'This email already has an account. Sign in instead.');
+        if (!created) throw new HttpError(409, 'email_taken');
         return { user: { id: created.id, email }, token: await startSession(tx, created.id, token) };
       });
     },
@@ -84,7 +84,7 @@ export function createAccountService(db: Db, now: () => Date = () => new Date())
     async login({ email, password }: Credentials, current: CurrentUser | null, token?: string): Promise<SignedIn> {
       const [user] = await db.select().from(users).where(eq(users.email, email));
       const valid = await verifyPassword(password, user?.passwordHash ?? (await decoyHash));
-      if (!user || !valid) throw new HttpError(401, 'Wrong email or password');
+      if (!user || !valid) throw new HttpError(401, 'wrong_credentials');
       return db.transaction(async (tx) => {
         if (current && current.email === null) {
           await tx.update(plans).set({ userId: user.id }).where(eq(plans.userId, current.id));

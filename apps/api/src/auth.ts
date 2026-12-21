@@ -21,7 +21,7 @@ const setCookie = (res: Response, token: string) =>
 export const currentUser = (res: Response): CurrentUser | null => res.locals.user ?? null;
 
 export const requireUser: RequestHandler = (_req, res, next) => {
-  if (!currentUser(res)) throw new HttpError(401, 'Sign in to continue');
+  if (!currentUser(res)) throw new HttpError(401, 'sign_in_required');
   next();
 };
 
@@ -29,7 +29,7 @@ export const requireUser: RequestHandler = (_req, res, next) => {
 export const rejectCrossSite: RequestHandler = (req, _res, next) => {
   const site = req.get('sec-fetch-site');
   const isRead = req.method === 'GET' || req.method === 'HEAD';
-  if (!isRead && site && site !== 'same-origin' && site !== 'none') throw new HttpError(403, 'Cross-site request refused');
+  if (!isRead && site && site !== 'same-origin' && site !== 'none') throw new HttpError(403, 'forbidden');
   next();
 };
 
@@ -52,7 +52,7 @@ export function authRoutes(accounts: Accounts) {
       limit: max,
       standardHeaders: 'draft-8',
       legacyHeaders: false,
-      message: { error: 'Too many attempts. Try again in a few minutes.' },
+      message: { error: 'too_many_attempts' },
       ...options,
     });
   const signIn = (res: Response, { user, token }: SignedIn) => {

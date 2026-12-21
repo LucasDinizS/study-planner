@@ -15,6 +15,13 @@
       "when": 1797531403212,
       "tag": "0001_glamorous_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797538997670,
+      "tag": "0002_graceful_blue_marvel",
+      "breakpoints": true
     }
   ]
 }

@@ -64,6 +64,10 @@ small, .muted { color: var(--muted); font-size: 0.9rem; }
 .shape.review { fill: none; stroke-width: 13; }
 .site-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
 .site-header .muted, .site-header .quiet { color: inherit; }
+.header-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem 1rem; min-width: 0; }
+.languages { display: flex; }
+.languages button { min-height: 2rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; letter-spacing: 0.04em; }
+.site-header .languages [aria-pressed='true'] { border-color: currentColor; }
 .site-header nav { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16rem; }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; min-height: 2.5rem; }
@@ -240,6 +244,59 @@ table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-
 th, td { text-align: left; padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { position: sticky; top: 0; background: var(--bg); }
 .settings { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin: 1rem 0; }
+
+/* Quizzes */
+.recall .take-quiz { grid-column: 1 / -1; gap: 0.5rem; min-height: 3rem; }
+.recall .take-quiz small { color: inherit; opacity: 0.75; font-weight: 450; }
+.quiz { flex-basis: 100%; display: grid; gap: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.quiz-questions { display: grid; gap: 1.75rem; margin: 0; padding: 0; list-style: none; }
+.sessions .quiz-questions li { display: block; padding: 0; border: 0; background: none; }
+.quiz fieldset { display: grid; gap: 0.4rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.quiz legend { display: grid; gap: 0.15rem; padding: 0; margin-bottom: 0.5rem; }
+.quiz-prompt { font-size: 1.1rem; font-weight: 650; white-space: pre-line; overflow-wrap: anywhere; }
+.option { display: grid; grid-template-columns: 1.9rem 1fr; align-items: center; gap: 0.6rem; padding: 0.55rem 0.75rem; font-size: 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; overflow-wrap: anywhere; transition: border-color 0.15s; }
+.option:hover { border-color: var(--ink); }
+fieldset:disabled .option { cursor: default; }
+fieldset:disabled .option:hover { border-color: var(--line); }
+.option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.option b { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1.5px solid var(--muted); font-size: 0.85rem; }
+.option:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.option:has(input:checked) b { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.option:has(input:focus-visible) { outline: 3px solid var(--subject-1); outline-offset: 2px; }
+/* Graded: the right answer gets a check, a wrong pick a cross, never color alone. */
+fieldset:disabled .option.right { border-color: var(--subject-6); box-shadow: inset 0 0 0 1px var(--subject-6); background: color-mix(in srgb, var(--subject-6) 10%, var(--surface)); }
+fieldset:disabled .option.right b, fieldset:disabled .option.wrong b { font-size: 0; color: var(--bg); }
+fieldset:disabled .option.right b { background: var(--subject-6); border-color: var(--subject-6); }
+.option.right b::after { content: '✓'; font-size: 1rem; }
+fieldset:disabled .option.wrong { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); text-decoration: line-through; text-decoration-color: var(--red); }
+fieldset:disabled .option.wrong b { background: var(--red); border-color: var(--red); }
+.option.wrong b::after { content: '✕'; font-size: 0.85rem; font-weight: 700; }
+.quiz-why { margin-top: 0.25rem; padding-left: 0.75rem; border-left: 3px solid var(--line); color: var(--muted); }
+.quiz-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.quiz-result { display: grid; gap: 0.75rem; padding: 1.25rem; border-radius: 6px; color: var(--on-card); background: var(--card); }
+.quiz-result:focus { outline: none; }
+.quiz-score { font: 400 2rem / 1 'Alfa Slab One', serif; }
+.subjects .topic-questions-link { grid-column: 1 / -1; justify-self: start; font-size: 0.9rem; color: var(--muted); }
+.topic-questions { display: grid; gap: 1.25rem; margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--ink); border-radius: 6px; scroll-margin-top: 1rem; }
+.topic-questions:focus { outline: none; }
+.topic-questions h3 { font-size: 1.25rem; }
+.topic-questions h3 .muted { font-weight: 450; margin-left: 0.4rem; }
+.question-bank { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; counter-reset: question; }
+.question-bank > li { position: relative; display: grid; gap: 0.4rem; padding: 0.9rem 3rem 0.9rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.question-bank .quiz-prompt { font-size: 1rem; }
+.question-bank ul { display: grid; gap: 0.15rem; font-size: 0.95rem; }
+.question-bank ul .right { font-weight: 650; }
+.question-bank ul .right b { color: var(--subject-6); }
+.question-bank ul .right::after { content: ' ✓'; color: var(--subject-6); }
+.question-bank > li > button { position: absolute; top: 0.4rem; right: 0.4rem; padding: 0 0.6rem; font-size: 1.3rem; }
+.add-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.add-questions > *, .add-questions form { display: grid; align-content: start; justify-items: start; gap: 0.6rem; min-width: 0; }
+.add-questions h4 { margin: 0; font-size: 1rem; }
+.add-questions label { width: 100%; }
+pre { margin: 0; max-width: 100%; padding: 0.75rem 1rem; overflow-x: auto; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 6px; font-size: 0.85rem; white-space: pre-wrap; }
+.format-example { color: var(--muted); }
+textarea { width: 100%; padding: 0.6rem 0.75rem; font: 0.95rem/1.45 ui-monospace, monospace; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; resize: vertical; }
+#paste-status:empty { display: none; }
 
 /* New plan */
 .new-plan { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 2rem 4rem; padding-top: 1.5rem; }

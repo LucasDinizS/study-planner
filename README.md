@@ -1,6 +1,6 @@
 # Folhinha
 
-Turns an exam date, a syllabus and your weekly availability into a day-by-day study schedule that **adapts**: miss a day and the work moves, forget a topic and it comes back sooner.
+Turns an exam date, a syllabus and your weekly availability into a day-by-day study schedule that **adapts**: miss a day and the work moves, forget a topic and it comes back sooner. Reviews can be short quizzes, and the score decides when the topic returns. In English and Portuguese.
 
 **[Try it live](https://study-planner-pmzd.onrender.com)**, no account needed. The free host sleeps when idle, so the first load can take a minute.
 
@@ -15,6 +15,16 @@ On the home page, tear off today's page as "studied" or "skipped" and watch the 
 The interface is based on the *folhinha*, the tear-off wall calendar found in Brazilian kitchens: white pages on colored card, heavy black numerals, Sundays in red. Each subject has its own printed shape as well as a color. Solid shapes are new material, outlines are reviews, and size shows time.
 
 When a day is skipped, every shape travels to its new date using the browser's View Transitions, without an animation library.
+
+## Quizzes
+
+Each topic has a question bank. When a review is due, the student can take a quiz of up to five random questions instead of rating their memory by hand: all right counts as "easy", 70% or more as "good", 40% or more as "hard", less as "forgot".
+
+Questions come from anywhere: the app gives a prompt to send to Gemini Notebook, or any AI assistant, together with the student's own sources, and reads the plain text answer back. The parser forgives Markdown, numbering, citation marks and chatter, and skips incomplete questions instead of guessing.
+
+The answers stay on the server until the quiz is submitted, and the server grades it.
+
+The example plan starts in motion: a few days already studied, one missed, and an Ecology review with a quiz due today.
 
 ## Run it
 
@@ -40,9 +50,9 @@ The [Dockerfile](Dockerfile) builds one image that serves both the API and the w
 | Path | Contents |
 |---|---|
 | `packages/shared` | Scheduler, spaced repetition, Zod schemas, types and date helpers: pure code used by both sides |
-| `apps/api/src/plans.ts` | Transactions and persistence around the domain |
+| `apps/api/src/plans.ts`, `quizzes.ts` | Transactions and persistence around the domain |
 | `apps/api/src/accounts.ts`, `auth.ts` | Accounts and sessions, and their HTTP layer |
-| `apps/web` | React app |
+| `apps/web` | React app. `src/i18n.tsx` holds every string, in English and Portuguese |
 
 ## How scheduling works
 
@@ -61,6 +71,8 @@ The [Dockerfile](Dockerfile) builds one image that serves both the API and the w
 - **Server-side sessions, not JWTs.** Signing out really ends the session. The cookie is `HttpOnly` and the database stores only a hash of the token. Passwords use scrypt.
 - **Color is never the only cue.** Subject colors were checked for color vision deficiency, each subject has its own shape, every day is keyboard reachable, and the schedule is also available as a table.
 - **Replans lock the plan row**, so two open tabs cannot corrupt a schedule.
+- **The API speaks in error codes**, and the interface translates them. The Portuguese dictionary is typed against the English one, so a missing string fails the build. Language follows the browser until the reader picks one.
+- **No AI API on the server.** Gemini API terms require users to be adults and rule out apps likely used by minors, which an ENEM study app is. Pasting questions from the student's own Gemini Notebook keeps the AI on their account, costs nothing to run and works with any assistant.
 
 ## Roadmap
 
