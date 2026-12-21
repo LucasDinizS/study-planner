@@ -89,7 +89,8 @@ describe('authentication', () => {
     const guess = () => request(app).post('/api/auth/login').send({ email: 'a@example.com', password: 'guess' });
     for (let i = 0; i < 10; i++) await guess().expect(401);
     await guess().expect(429);
-  });
+    // Each wrong guess runs a deliberately slow password hash.
+  }, 30_000);
 
   it('refuses cross-site writes', async () => {
     const agent = await guest();
